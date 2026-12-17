@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-low-power="true" data-layout="tablet" data-waifu-only="false">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0d101b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Airi Clock · Desktop Waifu Voice Clock</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css?v=20261217en2">
+</head>
+<body>
+  <div id="app" class="desk-shell">
+    <div class="ambient-bg" aria-hidden="true"></div>
+
+    <!-- Top Floating Controls (auto-hides after 10s idle to prevent clutter & burn-in) -->
+    <header id="top-bar" class="top-bar" aria-label="Quick controls">
+      <div class="status-cluster">
+        <span id="state-dot" class="state-dot state-sleep" aria-hidden="true"></span>
+        <span id="state-text" class="state-text">Tap screen to wake hands-free voice</span>
+        <span id="perf-badge" class="pill-badge" title="2GB Old Tablet Low-Memory Mode">2GB Eco</span>
+      </div>
+
+      <nav class="control-strip" aria-label="Toolbar buttons">
+        <button id="btn-handsfree" type="button" class="icon-btn" aria-pressed="false" title="Start / pause hands-free listening">
+          <span class="btn-icon" aria-hidden="true">🎙️</span>
+          <span class="btn-label">Mic</span>
+        </button>
+        <button id="btn-mute" type="button" class="icon-btn" aria-pressed="false" title="Toggle voice output">
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label">Audio</span>
+        </button>
+        <button id="btn-greet" type="button" class="icon-btn" title="Say hello / test voice">
+          <span class="btn-icon" aria-hidden="true">✨</span>
+          <span class="btn-label">Greet</span>
+        </button>
+        <button id="btn-fullscreen" type="button" class="icon-btn" title="Fullscreen & keep screen awake">
+          <span class="btn-icon" aria-hidden="true">⛶</span>
+          <span class="btn-label">Full</span>
+        </button>
+        <button id="btn-settings" type="button" class="icon-btn" title="Open settings">
+          <span class="btn-icon" aria-hidden="true">⚙️</span>
+          <span class="btn-label">Settings</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Landscape Split Stage -->
+    <main id="desk-stage" class="desk-stage">
+      <!-- Left Column: Minimalist Clock + Weather + Schedule Chips -->
+      <section class="clock-pane" aria-label="Desktop clock panel">
+        <div id="clock-drift-box" class="clock-block">
+          <div class="clock-header">
+            <div id="greeting-text" class="greeting-text">Hello there!</div>
+            <div class="date-row">
+              <span id="date-text" class="date-text">--- --</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span id="weekday-text" class="weekday-text">---</span>
+            </div>
+          </div>
+
+          <div id="clock-hero" class="clock-hero">
+            <time id="clock-time" class="clock-digits" datetime="00:00">
+              <span id="clock-hours">12</span><span class="clock-colon" aria-hidden="true">:</span><span id="clock-minutes">00</span>
+            </time>
+            <div id="clock-subrow" class="clock-subrow">
+              <span id="clock-seconds" class="clock-seconds">00</span>
+              <span id="clock-period" class="clock-period" hidden></span>
+            </div>
+          </div>
+
+          <div id="clock-bottom-row" class="clock-bottom-row">
+            <div id="weather-row" class="weather-block" hidden aria-label="Local live weather">
+              <div class="weather-primary">
+                <span id="weather-icon" class="weather-icon" aria-hidden="true"></span>
+                <span id="weather-main" class="weather-main"></span>
+              </div>
+              <div id="weather-detail" class="weather-detail"></div>
+            </div>
+          </div>
+
+          <div id="schedule-chips" class="schedule-chips is-empty">
+            <div id="alarm-chip" class="timer-chip alarm-chip" hidden aria-label="One-time alarm">
+              <span class="timer-chip-icon" aria-hidden="true">⏰</span>
+              <span id="alarm-chip-time" class="timer-chip-countdown">06:30</span>
+              <span id="alarm-chip-label" class="timer-chip-label" hidden></span>
+              <button type="button" id="btn-cancel-alarm" class="timer-cancel-btn" aria-label="Cancel alarm" title="Cancel alarm">✕</button>
+            </div>
+
+            <div id="timer-chip" class="timer-chip" hidden aria-label="Countdown timer">
+              <span class="timer-chip-icon" aria-hidden="true">⏱️</span>
+              <span id="timer-chip-label" class="timer-chip-label">Timer ·</span>
+              <span id="timer-chip-countdown" class="timer-chip-countdown">00:00</span>
+              <button type="button" id="btn-cancel-timer" class="timer-cancel-btn" aria-label="Cancel timer" title="Cancel timer">✕</button>
+            </div>
+          </div>
+
+          <div id="meta-row" class="meta-row is-empty">
+            <span id="mode-indicator" class="meta-chip is-warn" hidden></span>
+            <span id="wakelock-indicator" class="meta-chip is-warn" hidden></span>
+          </div>
+        </div>
+
+        <div id="voice-strip" class="voice-strip" hidden>
+          <div class="meter-wrap" title="Live microphone level">
+            <span id="mic-indicator" class="mic-pill">Standby</span>
+            <div class="meter-track" aria-hidden="true">
+              <div id="mic-meter-fill" class="meter-fill"></div>
+              <div id="mic-threshold-mark" class="meter-threshold"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Multi-Part Live2D Waifu Stage -->
+      <section id="avatar-pane" class="avatar-pane" aria-label="Live2D interactive companion stage">
+        <div id="avatar-aura" class="avatar-aura aura-idle" aria-hidden="true"></div>
+        <canvas id="live2d-canvas" class="live2d-canvas" aria-label="Live2D character canvas"></canvas>
+
+        <!-- Ultra-lightweight SVG Fallback Chibi -->
+        <div id="svg-fallback" class="svg-fallback" hidden>
+          <svg viewBox="0 0 260 320" class="chibi-svg" role="img" aria-label="Fallback chibi character">
+            <defs>
+              <radialGradient id="skinGlow" cx="50%" cy="45%" r="55%">
+                <stop offset="0%" stop-color="#fff4ee"/>
+                <stop offset="100%" stop-color="#ffdcd0"/>
+              </radialGradient>
+              <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff9ec4"/>
+                <stop offset="100%" stop-color="#e16a9f"/>
+              </linearGradient>
+              <linearGradient id="dressGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#5d7cff"/>
+                <stop offset="100%" stop-color="#35469c"/>
+              </linearGradient>
+              <linearGradient id="skirtGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3e4fa8"/>
+                <stop offset="100%" stop-color="#273270"/>
+              </linearGradient>
+            </defs>
+            <g class="chibi-body-group">
+              <path data-part="hair_side" d="M52 110 C38 188 42 248 75 272 L185 272 C218 248 222 188 208 110 C200 46 166 22 130 22 C94 22 60 46 52 110 Z" fill="url(#hairGrad)"/>
+              <path data-part="skirt" d="M74 266 L186 266 L204 316 L56 316 Z" fill="url(#skirtGrad)"/>
+              <line x1="65" y1="305" x2="195" y2="305" stroke="rgba(255,255,255,0.45)" stroke-width="3" pointer-events="none"/>
+              <path data-part="waist" d="M84 236 L176 236 L184 270 L76 270 Z" fill="url(#dressGrad)"/>
+              <g data-part="hand">
+                <path d="M80 206 C60 222 52 248 64 266 C72 272 84 266 86 254 L92 224 Z" fill="url(#dressGrad)"/>
+                <circle cx="67" cy="264" r="10" fill="#ffdcd0"/>
+                <path d="M180 206 C200 222 208 248 196 266 C188 272 176 266 174 254 L168 224 Z" fill="url(#dressGrad)"/>
+                <circle cx="193" cy="264" r="10" fill="#ffdcd0"/>
+              </g>
+              <path data-part="shoulder" d="M78 214 C84 194 106 186 130 186 C154 186 176 194 182 214 L178 238 L82 238 Z" fill="url(#dressGrad)"/>
+              <rect data-part="shoulder" x="120" y="172" width="20" height="22" rx="8" fill="#ffd9cc"/>
+              <g data-part="chest">
+                <path d="M100 192 L130 232 L160 192 L147 187 L130 206 L113 187 Z" fill="#ffffff"/>
+                <path d="M120 218 L130 245 L140 218 Z" fill="#ff73a5"/>
+                <circle cx="130" cy="218" r="6" fill="#ff5490"/>
+              </g>
+              <ellipse data-part="cheek" cx="130" cy="124" rx="64" ry="60" fill="url(#skinGlow)"/>
+              <path data-part="head_pat" d="M68 106 C70 50 96 28 130 28 C164 28 190 50 192 106 C180 86 168 78 156 98 C148 76 135 72 125 96 C112 74 96 80 86 100 C76 86 72 94 68 106 Z" fill="url(#hairGrad)"/>
+              <rect data-part="head_pat" x="163" y="72" width="18" height="7" rx="3.5" transform="rotate(20 172 75)" fill="#ffe07d"/>
+              <path data-part="hair_side" d="M62 100 C58 132 62 158 72 174 C76 150 75 126 74 102 Z" fill="url(#hairGrad)"/>
+              <path data-part="hair_side" d="M198 100 C202 132 198 158 188 174 C184 150 185 126 186 102 Z" fill="url(#hairGrad)"/>
+              <ellipse data-part="cheek" id="chibi-blush-l" cx="89" cy="139" rx="12" ry="6.5" fill="#ff7aa8" opacity="0.42"/>
+              <ellipse data-part="cheek" id="chibi-blush-r" cx="171" cy="139" rx="12" ry="6.5" fill="#ff7aa8" opacity="0.42"/>
+              <g id="chibi-eyes" data-part="cheek">
+                <ellipse cx="102" cy="124" rx="10" ry="12" fill="#2c2440"/>
+                <circle cx="99" cy="119" r="3.8" fill="#ffffff"/>
+                <circle cx="105" cy="128" r="1.8" fill="#ff9ec4"/>
+                <ellipse cx="158" cy="124" rx="10" ry="12" fill="#2c2440"/>
+                <circle cx="155" cy="119" r="3.8" fill="#ffffff"/>
+                <circle cx="161" cy="128" r="1.8" fill="#ff9ec4"/>
+              </g>
+              <ellipse data-part="cheek" id="chibi-mouth" cx="130" cy="152" rx="7" ry="3.5" fill="#e55d87"/>
+            </g>
+          </svg>
+        </div>
+
+        <div id="avatar-loading" class="avatar-loading">Loading Live2D character...</div>
+        <div id="sleep-zzz" class="sleep-zzz" hidden aria-hidden="true">
+          <span class="zzz-char z1">Z</span>
+          <span class="zzz-char z2">z</span>
+          <span class="zzz-char z3">z</span>
+        </div>
+        <div id="emotion-badge" class="emotion-badge">🌸 Idle</div>
+      </section>
+
+      <!-- Floating Alarm Ringing Card -->
+      <div id="alarm-ring-banner" class="alarm-ring-banner" hidden role="alertdialog" aria-label="Alarm ringing">
+        <div id="alarm-ring-title" class="alarm-ring-title">⏰ Morning Alarm Ringing!</div>
+        <div class="alarm-ring-actions">
+          <button type="button" id="btn-alarm-dismiss" class="primary-btn small-btn">☀️ I'm Awake</button>
+          <button type="button" id="btn-alarm-snooze" class="secondary-btn small-btn">💤 Snooze 5 min</button>
+        </div>
+      </div>
+
+      <!-- Large Pop-Out Little Dinosaur Sidekick Stage -->
+      <div id="dino-popup" class="dino-popup" hidden aria-hidden="true">
+        <div class="dino-popup-card">
+          <svg viewBox="0 0 320 320" class="dino-svg" role="img" aria-label="Little Dinosaur voice assistant">
+            <defs>
+              <radialGradient id="dinoAura" cx="50%" cy="56%" r="48%">
+                <stop offset="0%" stop-color="rgba(82, 232, 174, 0.34)"/>
+                <stop offset="68%" stop-color="rgba(82, 232, 174, 0.08)"/>
+                <stop offset="100%" stop-color="rgba(82, 232, 174, 0)"/>
+              </radialGradient>
+              <linearGradient id="dinoBodyGrad" x1="25%" y1="10%" x2="78%" y2="95%">
+                <stop offset="0%" stop-color="#8cf5c8"/>
+                <stop offset="52%" stop-color="#48d89e"/>
+                <stop offset="100%" stop-color="#22b37c"/>
+              </linearGradient>
+              <linearGradient id="dinoHeadGrad" x1="30%" y1="5%" x2="72%" y2="95%">
+                <stop offset="0%" stop-color="#9cfad1"/>
+                <stop offset="55%" stop-color="#52dea5"/>
+                <stop offset="100%" stop-color="#2ac289"/>
+              </linearGradient>
+              <linearGradient id="dinoBellyGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="#fffbe6"/>
+                <stop offset="100%" stop-color="#f7e9a8"/>
+              </linearGradient>
+              <linearGradient id="dinoSpikeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffb88c"/>
+                <stop offset="100%" stop-color="#ff7d78"/>
+              </linearGradient>
+            </defs>
+            <circle cx="164" cy="176" r="142" fill="url(#dinoAura)"/>
+            <ellipse cx="164" cy="296" rx="88" ry="13" fill="rgba(8, 18, 22, 0.42)"/>
+            <g class="dino-figure">
+              <g class="dino-tail">
+                <path d="M116 226 C72 228 40 206 30 176 C26 164 42 158 50 168 C62 184 82 192 118 190 Z" fill="url(#dinoBodyGrad)" stroke="#1b8e64" stroke-width="3.2" stroke-linejoin="round"/>
+                <path d="M56 172 C52 158 66 154 72 168 Z" fill="url(#dinoSpikeGrad)" stroke="#d95f5b" stroke-width="2.2" stroke-linejoin="round"/>
+                <path d="M78 184 C78 168 94 166 98 182 Z" fill="url(#dinoSpikeGrad)" stroke="#d95f5b" stroke-width="2.2" stroke-linejoin="round"/>
+              </g>
+              <path d="M138 42 C134 22 156 18 162 38 Z" fill="url(#dinoSpikeGrad)" stroke="#d95f5b" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M112 58 C100 40 120 30 132 48 Z" fill="url(#dinoSpikeGrad)" stroke="#d95f5b" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M92 86 C76 74 90 58 106 72 Z" fill="url(#dinoSpikeGrad)" stroke="#d95f5b" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M94 134 C76 130 82 110 100 118 Z" fill="url(#dinoSpikeGrad)" stroke="#d95f5b" stroke-width="2.5" stroke-linejoin="round"/>
+              <g>
+                <rect x="116" y="246" width="38" height="44" rx="19" fill="#2ebd86" stroke="#1b8e64" stroke-width="3.2"/>
+                <ellipse cx="126" cy="286" rx="6" ry="4.5" fill="#fff7d6"/>
+                <ellipse cx="137" cy="287" rx="6" ry="4.5" fill="#fff7d6"/>
+              </g>
+              <path d="M104 176 C94 224 112 272 168 272 C220 272 238 228 226 176 C218 144 114 144 104 176 Z" fill="url(#dinoBodyGrad)" stroke="#1b8e64" stroke-width="3.4" stroke-linejoin="round"/>
+              <ellipse cx="176" cy="222" rx="44" ry="42" fill="url(#dinoBellyGrad)"/>
+              <path d="M144 206 Q176 216 208 206" fill="none" stroke="#e9d488" stroke-width="3" stroke-linecap="round"/>
+              <path d="M140 226 Q176 236 212 226" fill="none" stroke="#e9d488" stroke-width="3" stroke-linecap="round"/>
+              <path d="M148 245 Q176 253 204 245" fill="none" stroke="#e9d488" stroke-width="3" stroke-linecap="round"/>
+              <g>
+                <rect x="174" y="248" width="40" height="44" rx="20" fill="url(#dinoBodyGrad)" stroke="#1b8e64" stroke-width="3.2"/>
+                <ellipse cx="187" cy="288" rx="6.2" ry="4.5" fill="#fff7d6"/>
+                <ellipse cx="199" cy="288" rx="6.2" ry="4.5" fill="#fff7d6"/>
+              </g>
+              <g class="dino-arm-l">
+                <path d="M118 192 C96 196 86 212 96 222 C104 230 120 222 128 208 Z" fill="url(#dinoBodyGrad)" stroke="#1b8e64" stroke-width="3.2" stroke-linejoin="round"/>
+              </g>
+              <g class="dino-arm-r">
+                <path d="M214 190 C236 184 252 198 244 212 C238 222 220 218 210 206 Z" fill="url(#dinoBodyGrad)" stroke="#1b8e64" stroke-width="3.2" stroke-linejoin="round"/>
+              </g>
+              <g class="dino-head">
+                <path d="M88 122 C84 68 122 36 176 36 C234 36 266 72 262 122 C258 164 226 186 174 186 C118 186 92 162 88 122 Z" fill="url(#dinoHeadGrad)" stroke="#1b8e64" stroke-width="3.6" stroke-linejoin="round"/>
+                <ellipse cx="164" cy="58" rx="44" ry="13" fill="rgba(255, 255, 255, 0.32)"/>
+                <ellipse cx="168" cy="118" rx="3" ry="2.1" fill="#1e7d5a"/>
+                <ellipse cx="188" cy="118" rx="3" ry="2.1" fill="#1e7d5a"/>
+                <g class="dino-eyes">
+                  <ellipse cx="132" cy="108" rx="15" ry="17.5" fill="#1a2c2b"/>
+                  <ellipse cx="132" cy="115" rx="9" ry="7" fill="#349a7c" opacity="0.65"/>
+                  <circle cx="126.5" cy="100.5" r="5.6" fill="#ffffff"/>
+                  <circle cx="138" cy="113" r="2.7" fill="#ffffff"/>
+                  <path d="M116 88 Q132 80 146 88" fill="none" stroke="#1b7b59" stroke-width="3.2" stroke-linecap="round"/>
+                  <ellipse cx="216" cy="108" rx="15" ry="17.5" fill="#1a2c2b"/>
+                  <ellipse cx="216" cy="115" rx="9" ry="7" fill="#349a7c" opacity="0.65"/>
+                  <circle cx="210.5" cy="100.5" r="5.6" fill="#ffffff"/>
+                  <circle cx="222" cy="113" r="2.7" fill="#ffffff"/>
+                  <path d="M202 88 Q216 80 232 88" fill="none" stroke="#1b7b59" stroke-width="3.2" stroke-linecap="round"/>
+                </g>
+                <ellipse cx="110" cy="134" rx="15" ry="8.5" fill="#ff8fab" opacity="0.58"/>
+                <ellipse cx="238" cy="134" rx="15" ry="8.5" fill="#ff8fab" opacity="0.58"/>
+                <g class="dino-mouth">
+                  <path d="M148 136 Q176 146 204 136 C206 160 192 172 176 172 C160 172 146 160 148 136 Z" fill="#c9425d" stroke="#1b7b59" stroke-width="3" stroke-linejoin="round"/>
+                  <ellipse cx="176" cy="162" rx="16" ry="8" fill="#ff85a1"/>
+                  <path d="M158 138 L164 149 L170 140 Z" fill="#ffffff"/>
+                  <path d="M188 139 L193 148 L198 138 Z" fill="#ffffff"/>
+                </g>
+              </g>
+            </g>
+          </svg>
+          <div id="dino-popup-badge" class="dino-popup-badge" hidden>🦖 Little Dino</div>
+        </div>
+      </div>
+    </main>
+
+    <div id="night-scrim" class="night-scrim" aria-hidden="true"></div>
+
+    <!-- One-tap Wake Overlay -->
+    <div id="wake-overlay" class="wake-overlay" role="region" aria-label="Wake screen">
+      <div class="wake-card">
+        <div class="wake-badge">Hands-Free Desk Clock · 2GB Eco Mode · Cloud AI Brain</div>
+        <h1 class="wake-title">Tap to Wake Your Desktop Voice Companion</h1>
+        <p id="wake-alarm-notice" class="wake-alarm-notice" hidden></p>
+        <p class="wake-desc">
+          Chrome requires one tap to unlock <strong>hands-free microphone</strong>, <strong>voice playback</strong>, and <strong>screen wake-lock</strong>.<br>
+          Just speak naturally to chat, or tap her head, cheeks, wings, and hands to interact!
+        </p>
+        <div class="wake-actions">
+          <button id="btn-start-handsfree" type="button" class="primary-btn">
+            🎙️ Wake & Start Hands-Free Mic
+          </button>
+          <button id="btn-start-silent" type="button" class="secondary-btn">
+            🕒 Clock & Character Only (Mic Later)
+          </button>
+        </div>
+        <button id="btn-wake-settings" type="button" class="text-btn">
+          ⚙️ Configure Profile, Memories, or DeepSeek / SiliconFlow Keys
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native Modal Settings Dialog -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title" class="settings-dialog">
+    <form id="settings-form" method="dialog" class="settings-form">
+      <header class="dialog-header">
+        <div>
+          <h1 id="settings-title" class="dialog-title">Desk, Memory & Cloud AI Settings</h1>
+          <p class="dialog-subtitle">Saved locally in your browser; never uploaded to third-party servers</p>
+        </div>
+        <button type="button" id="btn-close-settings" class="close-btn" aria-label="Close settings">✕</button>
+      </header>
+
+      <div class="dialog-body scroller">
+        <div class="tip-banner">
+          <strong>Flexible Dual-Key or Single-Key Setup (Auto-Fallback):</strong>
+          Use <strong>DeepSeek official key for chat + SiliconFlow key for CosyVoice2 TTS</strong> (recommended), or a single <strong>SiliconFlow key</strong> for both; leaves keys blank to run offline with local replies and browser voices.
+          <div id="pwa-offline-status" style="margin-top:6px; opacity:0.9;">📶 Checking offline PWA cache status...</div>
+        </div>
+
+        <!-- 1. Character, Clock, Alarm & Weather -->
+        <fieldset class="setting-group">
+          <legend>1. Character, Clock, Alarms & Weather</legend>
+          <div class="field-grid">
+            <label class="field">
+              <span>Companion Name</span>
+              <input id="cfg-name" type="text" placeholder="Airi">
+            </label>
+            <label class="field">
+              <span>Personality Preset (syncs persona, tap lines & voice tone)</span>
+              <select id="cfg-personality-preset">
+                <option value="genki">Cheerful Sweetheart (Lively & Warm · Default)</option>
+                <option value="yandere">Devoted Yandere (Clingy & Possessive Sweetheart)</option>
+                <option value="gentle">Gentle Healer (Soft, Calm & Comforting)</option>
+                <option value="tsundere">Tsundere Princess (Tough Exterior, Soft Heart)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Live2D Model</span>
+              <select id="cfg-model-preset">
+                <option value="angel">White Angel · Cookie Lamb (Local Built-in · Recommended)</option>
+                <option value="hiyori">Hiyori (AIRI Style · Online)</option>
+                <option value="mao">Mao Magical Girl (Ultra-light · Online)</option>
+                <option value="haru">Haru (Gentle Senpai · Online)</option>
+                <option value="svg">Minimalist SVG Chibi (0 WebGL · Ultra-fast)</option>
+                <option value="custom">Custom .model3.json URL</option>
+              </select>
+            </label>
+            <label class="field field-full" id="cfg-custom-model-wrap" hidden>
+              <span>Custom Live2D Model URL (HTTPS + CORS required)</span>
+              <input id="cfg-custom-model-url" type="url" placeholder="https://.../model.model3.json">
+            </label>
+            <label class="field">
+              <span>Desk Theme</span>
+              <select id="cfg-theme">
+                <option value="midnight">Midnight Neon (Eye-care Dark · Recommended)</option>
+                <option value="sakura">Sakura Night (Soft Pink-Violet)</option>
+                <option value="daylight">Morning Daylight (Clean Light)</option>
+                <option value="auto">Follow System Dark/Light</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Screen Layout</span>
+              <select id="cfg-layout-mode">
+                <option value="auto">Auto Adapt (Mega-Clock on Phone Landscape · Recommended)</option>
+                <option value="phone">Phone Landscape Mega-Clock (Tighter Gap & Larger Digits)</option>
+                <option value="tablet">Standard Tablet Landscape (4:3 / 16:10)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Time Format</span>
+              <select id="cfg-time-format">
+                <option value="12h">12-Hour (e.g. 1:00 pm)</option>
+                <option value="24h">24-Hour (e.g. 13:00)</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <input id="cfg-waifu-only" type="checkbox">
+              <span><strong>Pure Waifu Mode (Character Only)</strong> (hides clock, weather & badges; tap top edge or margins to reveal menu)</span>
+            </label>
+            <label class="field checkbox-field">
+              <input id="cfg-low-power" type="checkbox">
+              <span><strong>2GB Old Tablet Eco Mode</strong> (24fps, 1x pixel ratio, disables heavy blurs)</span>
+            </label>
+            <label class="field checkbox-field">
+              <input id="cfg-night-dim-enabled" type="checkbox">
+              <span><strong>Scheduled Night Sleep & Auto-Dim</strong> (default 00:00 ZZZ sleep → 07:00 wake-up)</span>
+            </label>
+            <label class="field" id="cfg-night-start-wrap">
+              <span>Auto-Sleep Start Hour (default 00:00)</span>
+              <select id="cfg-night-dim-start"></select>
+            </label>
+            <label class="field" id="cfg-night-end-wrap">
+              <span>Auto-Wake Hour (default 07:00)</span>
+              <select id="cfg-night-dim-end"></select>
+            </label>
+            <label class="field checkbox-field" id="cfg-auto-sleep-wrap">
+              <input id="cfg-auto-sleep" type="checkbox">
+              <span><strong>Auto Deep Sleep (ZZZ) at Bedtime</strong> (soft goodnight + closed eyes 8fps + floating Zzz)</span>
+            </label>
+            <label class="field checkbox-field" id="cfg-auto-wake-wrap">
+              <input id="cfg-auto-wake" type="checkbox">
+              <span><strong>Daily Morning Wake-Up Alarm</strong> (ringtone + Awake/Snooze 5m + Dino weather + AI greeting)</span>
+            </label>
+            <label class="field checkbox-field" id="cfg-night-mute-mic-wrap">
+              <input id="cfg-night-mute-mic" type="checkbox">
+              <span><strong>Pause Mic During Sleep Hours</strong> (prevents overnight Android mic beeps; auto-resumes in morning)</span>
+            </label>
+            <div class="field field-full">
+              <span>Alarm Ringtone (drop new MP3s into repo <code>audio/</code> to auto-detect & cache offline)</span>
+              <div class="memory-add-row">
+                <select id="cfg-alarm-sound">
+                  <option value="./audio/angel_morning.mp3">🎵 angel_morning.mp3 (Default)</option>
+                  <option value="synth">🔔 Built-in Chime (0 KB · 1.5s)</option>
+                </select>
+                <button type="button" id="btn-refresh-alarm-tracks" class="secondary-btn small-btn" title="Rescan audio/ folder">🔄 Scan</button>
+                <button type="button" id="btn-test-alarm" class="secondary-btn small-btn">🔔 Preview</button>
+              </div>
+              <span id="alarm-track-hint" class="field-hint" aria-live="polite"></span>
+            </div>
+            <label class="field field-full" id="cfg-alarm-ring-sec-wrap">
+              <span>Custom Ringtone Duration (<output id="out-alarm-ring-sec">10</output>s before fading smoothly into Dino + AI wake-up)</span>
+              <input id="cfg-alarm-ring-sec" type="range" min="4" max="60" step="1">
+            </label>
+            <label class="field checkbox-field" id="cfg-timer-alarm-wrap">
+              <input id="cfg-timer-use-alarm" type="checkbox">
+              <span><strong>Use Custom Ringtone for Timers & Pomodoro</strong> (5s fade-out; unchecked uses crisp 0.9s chime)</span>
+            </label>
+            <div class="field field-full" id="cfg-alarm-cache-row">
+              <div class="dino-test-actions" style="margin-top:0; justify-content: space-between; align-items: center;">
+                <span id="alarm-cache-meta" class="field-hint">Checking local ringtone cache...</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" id="btn-cache-alarm" class="secondary-btn small-btn">💾 Cache Selected Now</button>
+                  <button type="button" id="btn-clear-alarm-cache" class="text-btn small-btn">Clear Cache</button>
+                </div>
+              </div>
+            </div>
+            <details class="field field-full clone-box" id="cfg-alarm-repo-details">
+              <summary class="clone-summary">📂 Advanced: Custom GitHub Repo (auto-detected on GitHub Pages)</summary>
+              <div class="field-grid clone-grid">
+                <label class="field field-full">
+                  <span>GitHub Repository (format: <code>owner/repo</code>, only needed for custom domains or Cloudflare Pages)</span>
+                  <input id="cfg-alarm-audio-repo" type="text" placeholder="e.g. yourname/airi-clock">
+                </label>
+              </div>
+            </details>
+            <label class="field checkbox-field">
+              <input id="cfg-hourly-chime" type="checkbox">
+              <span><strong>Hourly Voice Chime</strong> (gentle chime + hourly greeting, skipped during sleep hours)</span>
+            </label>
+            <label class="field checkbox-field">
+              <input id="cfg-proactive" type="checkbox">
+              <span><strong>Proactive Care Alerts</strong> (low battery ≤15% alert from Little Dino & sudden rain umbrella alert)</span>
+            </label>
+            <label class="field">
+              <span>Ambient Soundscape (0 audio files · auto-ducks during speech)</span>
+              <select id="cfg-ambient-sound">
+                <option value="off">Off</option>
+                <option value="auto_rain">Auto Rain (plays softly when raining outside)</option>
+                <option value="rain">Gentle Rain (sleep / desk vibe)</option>
+                <option value="fire">Warm Fireplace (cozy hearth)</option>
+                <option value="cafe">Soft Pink White Noise (focus / study)</option>
+              </select>
+            </label>
+            <label class="field" id="cfg-ambient-volume-wrap" hidden>
+              <span>Ambient Volume (<output id="out-ambient-volume">22</output>%)</span>
+              <input id="cfg-ambient-volume" type="range" min="0.05" max="0.6" step="0.02">
+            </label>
+            <label class="field checkbox-field">
+              <input id="cfg-weather-enabled" type="checkbox">
+              <span><strong>Live Local Weather</strong> (free Open-Meteo, updates every 30m, voice-queryable)</span>
+            </label>
+            <div class="field field-full" id="cfg-weather-city-wrap">
+              <span>City (enter city name and tap Locate)</span>
+              <div class="memory-add-row">
+                <input id="cfg-weather-city" type="text" placeholder="e.g. Kuantan / Tokyo / New York">
+                <button type="button" id="btn-locate-weather" class="secondary-btn small-btn">🔍 Locate City</button>
+              </div>
+              <span id="weather-locate-hint" class="field-hint"></span>
+            </div>
+            <label class="field" id="cfg-weather-lat-wrap">
+              <span>Latitude</span>
+              <input id="cfg-weather-lat" type="number" step="0.0001" min="-90" max="90">
+            </label>
+            <label class="field" id="cfg-weather-lon-wrap">
+              <span>Longitude</span>
+              <input id="cfg-weather-lon" type="number" step="0.0001" min="-180" max="180">
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- 2. Profile, Bond, Memories & Diagnostic Log -->
+        <fieldset class="setting-group">
+          <legend>2. Profile, Bond Level, Memories & Chat Log</legend>
+          <div class="bond-card" aria-label="Companion bond level">
+            <div class="bond-card-top">
+              <span id="bond-level-text" class="bond-level-text">💗 Bond Lv.1 · New Spark</span>
+              <span id="bond-meta-text" class="bond-meta-text">0 / 30 pt</span>
+            </div>
+            <div class="bond-bar-track" aria-hidden="true">
+              <div id="bond-bar-fill" class="bond-bar-fill"></div>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>What She Calls You</span>
+              <input id="cfg-master-name" type="text" placeholder="Master / Alex">
+            </label>
+            <label class="field">
+              <span>Your Birthday (optional, auto birthday wishes)</span>
+              <input id="cfg-master-birthday" type="text" placeholder="e.g. 05-20 or 1998-05-20">
+            </label>
+            <label class="field field-full">
+              <span>About You & Preferences (job, hobbies, pets, coffee order, routine)</span>
+              <textarea id="cfg-master-bio" rows="2" placeholder="e.g. Software engineer who loves iced coffee and lo-fi beats, owns a cat named Mochi"></textarea>
+            </label>
+
+            <div class="field field-full">
+              <span>Pinned Memories (always injected into chat, up to 30)</span>
+              <div id="fixed-memory-list" class="memory-list" aria-live="polite"></div>
+              <div class="memory-add-row">
+                <input id="new-memory-input" type="text" maxlength="120" placeholder="Add a memory, e.g. I dislike cilantro / Remind me to sleep at midnight">
+                <button type="button" id="btn-add-memory" class="secondary-btn small-btn">+ Add</button>
+              </div>
+            </div>
+
+            <label class="field checkbox-field">
+              <input id="cfg-auto-remember" type="checkbox">
+              <span><strong>Auto-Save Voice Memories</strong> (say "Remember that..." to save automatically)</span>
+            </label>
+
+            <label class="field">
+              <span>Context Window (<output id="out-context-turns">8</output> turns)</span>
+              <input id="cfg-context-turns" type="range" min="2" max="20" step="1">
+            </label>
+            <div class="field context-status-field">
+              <span>Conversation Context</span>
+              <div class="context-status-row">
+                <span id="context-memory-meta" class="meta-chip">0 turns remembered</span>
+                <button type="button" id="btn-clear-context" class="text-btn danger-text small-btn">Clear Context</button>
+              </div>
+            </div>
+
+            <label class="field checkbox-field">
+              <input id="cfg-persist-context" type="checkbox">
+              <span><strong>Persist Conversation History</strong> (remembers recent chats after reload)</span>
+            </label>
+            <label class="field checkbox-field">
+              <input id="cfg-auto-summarize" type="checkbox">
+              <span><strong>Auto-Summarize Older Turns</strong> (compresses older chat context automatically)</span>
+            </label>
+
+            <label class="field field-full">
+              <span>Recent Conversation Summary (auto-updated or editable)</span>
+              <textarea id="cfg-context-summary" rows="2" placeholder="Older turns beyond your context window are summarized here..."></textarea>
+            </label>
+
+            <div class="field field-full">
+              <span>Diagnostic Chat & Voice Log (last 300 entries with live clock, raw AI reply & TTS payload)</span>
+              <div class="context-status-row">
+                <span id="chat-log-meta" class="meta-chip">0 entries logged</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" id="btn-export-chat-log" class="secondary-btn small-btn">📥 Export Log (.csv)</button>
+                  <button type="button" id="btn-clear-chat-log" class="text-btn danger-text small-btn">Clear Log</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- 3. Cloud Brain -->
+        <fieldset class="setting-group">
+          <legend>3. Cloud AI Brain (DeepSeek / SiliconFlow)</legend>
+          <div class="field-grid">
+            <label class="field">
+              <span>LLM Provider</span>
+              <select id="cfg-llm-provider">
+                <option value="deepseek">DeepSeek Official (api.deepseek.com · Recommended)</option>
+                <option value="siliconflow">SiliconFlow Unified API (One Key for All)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Model</span>
+              <select id="cfg-llm-model-preset"></select>
+            </label>
+            <label class="field field-full" id="cfg-llm-custom-model-wrap" hidden>
+              <span>Custom Model ID</span>
+              <input id="cfg-llm-model" type="text" placeholder="deepseek-chat or deepseek-ai/DeepSeek-V3.2">
+            </label>
+            <label class="field field-full">
+              <span>LLM API Key (DeepSeek sk-... / SiliconFlow pk-...; leave blank for local demo)</span>
+              <input id="cfg-llm-key" type="password" placeholder="sk-... or pk-...">
+            </label>
+            <label class="field field-full">
+              <span>Companion Persona Prompt</span>
+              <textarea id="cfg-persona" rows="3"></textarea>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- 4. Voice & Hands-Free STT -->
+        <fieldset class="setting-group">
+          <legend>4. Emotional Voice (CosyVoice2 / Browser) & Hands-Free Mic</legend>
+          <div class="field-grid">
+            <label class="field">
+              <span>SiliconFlow Endpoint</span>
+              <select id="cfg-siliconflow-region">
+                <option value="intl">Global api.siliconflow.com (Recommended)</option>
+                <option value="cn">China api.siliconflow.cn</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>TTS Voice Engine</span>
+              <select id="cfg-tts-provider">
+                <option value="siliconflow">SiliconFlow CosyVoice2 (auto-fallbacks to browser)</option>
+                <option value="browser">Browser Built-in English Voice Only (Free · 0 Quota)</option>
+              </select>
+            </label>
+            <label class="field field-full" id="cfg-audio-key-wrap">
+              <span>SiliconFlow Audio API Key (leave blank to reuse LLM key if using SiliconFlow above)</span>
+              <input id="cfg-audio-key" type="password" placeholder="pk-... or sk-...">
+            </label>
+            <label class="field" id="cfg-tts-voice-wrap">
+              <span>SiliconFlow Voice</span>
+              <select id="cfg-tts-voice">
+                <option value="FunAudioLLM/CosyVoice2-0.5B:claire">CosyVoice2 · Claire (Sweet & Warm · Default)</option>
+                <option value="FunAudioLLM/CosyVoice2-0.5B:diana">CosyVoice2 · Diana (Bright & Energetic)</option>
+                <option value="FunAudioLLM/CosyVoice2-0.5B:anna">CosyVoice2 · Anna (Soft & Gentle)</option>
+                <option value="FunAudioLLM/CosyVoice2-0.5B:bella">CosyVoice2 · Bella (Lively & Crisp)</option>
+                <option value="fishaudio/fish-speech-1.5:claire">Fish-Speech 1.5 · Claire (Faster)</option>
+                <option value="fishaudio/fish-speech-1.5:diana">Fish-Speech 1.5 · Diana (Faster)</option>
+                <option value="custom">Custom / Cloned Voice URI</option>
+              </select>
+            </label>
+            <label class="field field-full" id="cfg-tts-custom-voice-wrap" hidden>
+              <span>Custom or Cloned Voice URI (e.g. speech:...)</span>
+              <input id="cfg-tts-custom-voice" type="text" placeholder="speech:... or FunAudioLLM/CosyVoice2-0.5B:claire">
+            </label>
+            <label class="field">
+              <span>Speech Speed (<output id="out-tts-speed">1.00</output>x)</span>
+              <input id="cfg-tts-speed" type="range" min="0.8" max="1.4" step="0.02">
+            </label>
+            <label class="field">
+              <span>Browser Fallback Pitch (<output id="out-tts-pitch">1.18</output>)</span>
+              <input id="cfg-tts-pitch" type="range" min="0.85" max="1.5" step="0.02">
+            </label>
+            <label class="field checkbox-field" id="cfg-tts-emotion-prompt-wrap">
+              <input id="cfg-tts-emotion-prompt" type="checkbox">
+              <span><strong>CosyVoice2 Emotion Directives</strong> (concise official format to prevent prompt leak; uncheck for pure raw text)</span>
+            </label>
+            <label class="field checkbox-field" id="cfg-fast-filler-wrap">
+              <input id="cfg-fast-filler" type="checkbox">
+              <span><strong>Instant Backchannel Fillers</strong> (cached short responses like "Mm-hmm, I'm listening!" for 0ms start)</span>
+            </label>
+            <label class="field checkbox-field" id="cfg-dino-relay-wrap">
+              <input id="cfg-dino-relay" type="checkbox">
+              <span><strong>Little Dino Instant Relay</strong> (0ms local pet voice answers time/date/weather/battery before Airi follows up)</span>
+            </label>
+          </div>
+
+          <div id="cfg-dino-settings-wrap" class="dino-settings-box">
+            <div class="dino-settings-title">🦖 Little Dino Pop-Out & Custom Browser Voice</div>
+            <div class="field-grid">
+              <label class="field checkbox-field">
+                <input id="cfg-dino-popup" type="checkbox">
+                <span><strong>Pop-Out Large Dino Stage</strong> (pops in while speaking, fades out smoothly when done)</span>
+              </label>
+              <div class="field field-full">
+                <span>Little Dino Voice (auto-detects your browser's installed voices)</span>
+                <div class="memory-add-row">
+                  <select id="cfg-dino-voice"></select>
+                  <button type="button" id="btn-refresh-dino-voices" class="secondary-btn small-btn">🔄 Refresh</button>
+                </div>
+                <span id="dino-voice-hint" class="field-hint"></span>
+              </div>
+              <label class="field">
+                <span>Dino Speed (<output id="out-dino-speed">1.12</output>x)</span>
+                <input id="cfg-dino-speed" type="range" min="0.7" max="1.6" step="0.05">
+              </label>
+              <label class="field">
+                <span>Dino Pitch (<output id="out-dino-pitch">1.42</output>)</span>
+                <input id="cfg-dino-pitch" type="range" min="0.7" max="2.0" step="0.05">
+              </label>
+            </div>
+            <div class="dino-test-actions">
+              <button type="button" id="btn-preview-dino" class="secondary-btn small-btn">👀 Preview Pop-Out</button>
+              <button type="button" id="btn-test-dino" class="secondary-btn small-btn">🦖 Test Dino Voice</button>
+            </div>
+          </div>
+
+          <details id="cfg-clone-wrap" class="clone-box">
+            <summary class="clone-summary">🎙️ Upload 5–15s Clip to Clone a Custom Voice (CosyVoice2)</summary>
+            <div class="field-grid clone-grid">
+              <label class="field">
+                <span>Clean Speech Reference Audio (MP3 / WAV / M4A, &lt;10MB)</span>
+                <input id="clone-audio-file" type="file" accept="audio/*">
+              </label>
+              <label class="field">
+                <span>Voice Code Name (optional, alphanumeric/_)</span>
+                <input id="clone-voice-name" type="text" placeholder="e.g. my_airi_voice">
+              </label>
+              <label class="field field-full">
+                <span>Exact Transcript Spoken in Reference Audio (required)</span>
+                <textarea id="clone-audio-text" rows="2" placeholder="Type the exact words spoken in your uploaded clip..."></textarea>
+              </label>
+            </div>
+            <div class="clone-actions">
+              <span id="clone-status-hint" class="field-hint"></span>
+              <button type="button" id="btn-upload-clone" class="secondary-btn small-btn">⬆️ Upload & Generate URI</button>
+            </div>
+          </details>
+
+          <div class="inline-actions inline-actions-split">
+            <div class="cache-status-row">
+              <span id="tts-cache-meta" class="field-hint">Local voice cache: 0 clips</span>
+              <button type="button" id="btn-clear-tts-cache" class="text-btn small-btn">Clear Cache</button>
+            </div>
+            <button type="button" id="btn-test-tts" class="secondary-btn small-btn">🔊 Test Companion Voice</button>
+          </div>
+
+          <hr class="setting-divider">
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Speech Recognition (STT · en-US)</span>
+              <select id="cfg-stt-provider">
+                <option value="webspeech">Browser Built-in Web Speech (Free · Recommended)</option>
+                <option value="siliconflow">SiliconFlow SenseVoiceSmall (CN .cn only)</option>
+              </select>
+            </label>
+            <p id="stt-region-hint" class="field-hint field-full is-warn-hint" hidden>
+              ⚠️ SenseVoiceSmall is only available on SiliconFlow China (.cn); Global accounts automatically use Browser Web Speech.
+            </p>
+            <label class="field">
+              <span>Hands-Free Trigger Mode</span>
+              <select id="cfg-listen-mode">
+                <option value="free">Free Hands-Free (Always listening · Default)</option>
+                <option value="wake_hot">Wake Word + Hot Standby (Say name once to chat freely)</option>
+                <option value="wake_strict">Strict Wake Word (Say name before every sentence)</option>
+              </select>
+            </label>
+            <label class="field" id="cfg-hot-standby-wrap" hidden>
+              <span>Hot Standby Window (<output id="out-hot-standby">25</output>s)</span>
+              <input id="cfg-hot-standby-sec" type="range" min="10" max="90" step="5">
+            </label>
+            <label class="field field-full" id="cfg-wake-words-wrap" hidden>
+              <span>Extra Wake Words (comma-separated; Companion Name is always included)</span>
+              <input id="cfg-wake-words" type="text" placeholder="e.g. Hey Airi, Angel">
+            </label>
+            <label class="field" id="cfg-vad-threshold-wrap" hidden>
+              <span>Mic Sensitivity Threshold (<output id="out-vad-threshold">0.035</output>)</span>
+              <input id="cfg-vad-threshold" type="range" min="0.012" max="0.12" step="0.002">
+            </label>
+            <label class="field" id="cfg-vad-silence-wrap">
+              <span>Pause Auto-Send (<output id="out-vad-silence">1.1</output>s)</span>
+              <input id="cfg-vad-silence" type="range" min="0.6" max="2.2" step="0.1">
+            </label>
+            <p class="field-hint field-full">
+              💡 <strong>Command Mode & Daily Rituals</strong>: Say "Airi, command mode" then within 10s say "wake me up at 6:30", "focus for 25 minutes", "timer 3 minutes for ramen", "draw today's fortune", "play rain sound", or "stop white noise". In normal chat, say "Good night" for ZZZ sleep, "Good morning" for morning briefing, or praise "Little Dino is cute" for a jealousy skit!
+            </p>
+          </div>
+        </fieldset>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" id="btn-reset-settings" class="text-btn danger-text">Reset Defaults</button>
+        <div class="footer-right">
+          <button type="button" id="btn-cancel-settings" class="secondary-btn">Cancel</button>
+          <button type="submit" value="save" class="primary-btn" autofocus>Save & Apply</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Live2D Cubism 4 Core + PixiJS v6 + pixi-live2d-display (SRI verified) -->
+  <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js" defer></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js"
+    integrity="sha384-98eYPI3XO3wKMBW5IUYk3WpffOsMLc+0WSK+ZMutD8S5R6e4E7hKIqFKcdHBLOMB"
+    crossorigin="anonymous"
+    defer
+  ></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"
+    integrity="sha384-x73Ez+8Lf2UpkuWDPMvQ/T8scXzifx3geDffp4EdBI2/r/z+NlTxlHA5xySHOP7n"
+    crossorigin="anonymous"
+    defer
+  ></script>
+  <script type="module" src="./js/app.js?v=20261217en2"></script>
+</body>
+</html>

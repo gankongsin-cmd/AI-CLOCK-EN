@@ -1,0 +1,18 @@
+{
+  "name": "Airi Clock · Desktop Waifu Voice Clock",
+  "short_name": "Airi Clock EN",
+  "description": "Ultra-lightweight landscape Live2D desk clock and hands-free cloud AI voice companion for old 2GB tablets",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d101b",
+  "theme_color": "#0d101b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

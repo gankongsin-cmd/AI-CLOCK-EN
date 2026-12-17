@@ -1,0 +1,1956 @@
+/* ==========================================================================
+   Airi Clock · Pure-Voice Landscape Desk Clock + Live2D Companion
+   Optimized for 2GB RAM old tablets (low overdraw, GPU-friendly, zero scroll)
+   ========================================================================== */
+
+:root {
+  /* Raw light & dark tokens */
+  --bg-dark: #0d101b;
+  --bg-dark-2: #151a2e;
+  --surface-dark: rgba(24, 29, 50, 0.88);
+  --surface-dark-strong: #171c30;
+  --border-dark: rgba(255, 255, 255, 0.12);
+  --text-dark: #f5f7ff;
+  --muted-dark: #9aa4c7;
+  --accent-dark: #ff8fb8;
+  --accent-2-dark: #7db4ff;
+
+  --bg-light: #f6f3f8;
+  --bg-light-2: #ece6f4;
+  --surface-light: rgba(255, 255, 255, 0.9);
+  --surface-light-strong: #ffffff;
+  --border-light: rgba(34, 30, 56, 0.12);
+  --text-light: #221d33;
+  --muted-light: #645f7a;
+  --accent-light: #e04d87;
+  --accent-2-light: #3d75e6;
+
+  /* Default dark desk theme */
+  --bg: var(--bg-dark);
+  --bg-2: var(--bg-dark-2);
+  --surface: var(--surface-dark);
+  --surface-strong: var(--surface-dark-strong);
+  --border: var(--border-dark);
+  --text: var(--text-dark);
+  --muted: var(--muted-dark);
+  --accent: var(--accent-dark);
+  --accent-2: var(--accent-2-dark);
+  --scrollbar-track: #14182a;
+  --scrollbar-thumb: #4b557a;
+
+  /* Adapt native controls and scrollbars */
+  color-scheme: dark;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Automatic system color scheme mode (with fallback for browsers without light-dark()) */
+html[data-theme="auto"] {
+  color-scheme: light dark;
+  --bg: var(--bg-light);
+  --bg-2: var(--bg-light-2);
+  --surface: var(--surface-light);
+  --surface-strong: var(--surface-light-strong);
+  --border: var(--border-light);
+  --text: var(--text-light);
+  --muted: var(--muted-light);
+  --accent: var(--accent-light);
+  --accent-2: var(--accent-2-light);
+  --scrollbar-track: #ece8f3;
+  --scrollbar-thumb: #9e96b5;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --bg: var(--bg-dark);
+    --bg-2: var(--bg-dark-2);
+    --surface: var(--surface-dark);
+    --surface-strong: var(--surface-dark-strong);
+    --border: var(--border-dark);
+    --text: var(--text-dark);
+    --muted: var(--muted-dark);
+    --accent: var(--accent-dark);
+    --accent-2: var(--accent-2-dark);
+    --scrollbar-track: #14182a;
+    --scrollbar-thumb: #4b557a;
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  html[data-theme="auto"] {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --bg-2: light-dark(var(--bg-light-2), var(--bg-dark-2));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-strong: light-dark(var(--surface-light-strong), var(--surface-dark-strong));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --text: light-dark(var(--text-light), var(--text-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-2: light-dark(var(--accent-2-light), var(--accent-2-dark));
+    --scrollbar-track: light-dark(#ece8f3, #14182a);
+    --scrollbar-thumb: light-dark(#9e96b5, #4b557a);
+  }
+}
+
+html[data-theme="sakura"] {
+  color-scheme: dark;
+  --bg: #17101f;
+  --bg-2: #241833;
+  --surface: rgba(41, 27, 56, 0.88);
+  --surface-strong: #231731;
+  --border: rgba(255, 198, 224, 0.16);
+  --text: #fff5fa;
+  --muted: #c8aac0;
+  --accent: #ff8bc2;
+  --accent-2: #c59bff;
+  --scrollbar-track: #1f142b;
+  --scrollbar-thumb: #7b588c;
+}
+
+html[data-theme="daylight"] {
+  color-scheme: light;
+  --bg: var(--bg-light);
+  --bg-2: var(--bg-light-2);
+  --surface: var(--surface-light);
+  --surface-strong: var(--surface-light-strong);
+  --border: var(--border-light);
+  --text: var(--text-light);
+  --muted: var(--muted-light);
+  --accent: var(--accent-light);
+  --accent-2: var(--accent-2-light);
+  --scrollbar-track: #ece8f3;
+  --scrollbar-thumb: #9e96b5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   Main Desk Shell
+   ========================================================================== */
+.desk-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: radial-gradient(circle at 75% 50%, var(--bg-2) 0%, var(--bg) 68%);
+  overflow: hidden;
+}
+
+.ambient-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(520px circle at 18% 22%, rgba(125, 180, 255, 0.12), transparent 65%),
+    radial-gradient(480px circle at 80% 72%, rgba(255, 143, 184, 0.14), transparent 65%);
+}
+
+html[data-low-power="true"] .ambient-bg {
+  background: none;
+}
+
+/* ==========================================================================
+   Top Bar
+   ========================================================================== */
+.top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 20px 10px;
+  background: linear-gradient(180deg, var(--bg) 0%, rgba(13, 16, 27, 0.72) 70%, transparent 100%);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+html[data-theme="daylight"] .top-bar {
+  background: linear-gradient(180deg, var(--bg) 0%, rgba(246, 243, 248, 0.85) 70%, transparent 100%);
+}
+
+.top-bar.is-hidden {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+.status-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.state-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+}
+
+.state-dot.state-sleep {
+  background: #7c85a6;
+}
+
+.state-dot.state-listening {
+  background: #44e3a0;
+  box-shadow: 0 0 10px rgba(68, 227, 160, 0.7);
+}
+
+.state-dot.state-capturing {
+  background: #ff6b9d;
+  box-shadow: 0 0 12px rgba(255, 107, 157, 0.9);
+}
+
+.state-dot.state-thinking {
+  background: #9f8bff;
+  box-shadow: 0 0 12px rgba(159, 139, 255, 0.85);
+}
+
+.state-dot.state-speaking {
+  background: #ff9ec4;
+  box-shadow: 0 0 12px rgba(255, 158, 196, 0.9);
+}
+
+.state-text {
+  font-size: 0.88rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent-2);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.control-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--accent);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.icon-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(255, 143, 184, 0.18);
+}
+
+.btn-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   Main Landscape Split Stage (Pure Minimalist Clock + Live2D)
+   ========================================================================== */
+.desk-stage {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(260px, 1.02fr);
+  gap: 6px;
+  padding: 0 26px 20px 28px;
+  align-items: stretch;
+}
+
+/* Left Column: 5-Tier Full-Fill Large Desk Clock */
+.clock-pane {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(18px, 3.6vh, 38px);
+  min-height: 0;
+  padding: 26px 4px 12px 4px;
+}
+
+.clock-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 3.2dvh, 32px);
+  transition: transform 2s ease;
+}
+
+.clock-header {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2dvh, 14px);
+}
+
+.greeting-text {
+  font-size: clamp(1.5rem, 3.6vw, 3rem);
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 1.18;
+  opacity: 0.92;
+}
+
+.date-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1.35rem, 3.1vw, 2.55rem);
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.18;
+}
+
+.dot-sep {
+  opacity: 0.45;
+}
+
+.clock-hero {
+  width: fit-content;
+  max-width: 100%;
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.clock-digits {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+  white-space: nowrap;
+  font-size: clamp(5.8rem, 19.5vw, 20rem);
+  color: var(--text);
+}
+
+.clock-colon {
+  margin: 0 0.02em;
+  color: var(--accent);
+  animation: colonPulse 2s steps(2, start) infinite;
+}
+
+@keyframes colonPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.clock-subrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: clamp(14px, 2.8vw, 26px);
+  margin-top: clamp(6px, 1.1dvh, 14px);
+  padding-right: 0.04em;
+  line-height: 0.95;
+}
+
+.clock-seconds {
+  font-size: clamp(1.9rem, 4.6vw, 4.2rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+.clock-period {
+  font-size: clamp(2.4rem, 6vw, 5.4rem);
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+  text-transform: lowercase;
+}
+
+.clock-period[hidden] {
+  display: none;
+}
+
+.clock-bottom-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.clock-bottom-row.is-empty {
+  display: none;
+}
+
+.weather-block {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2dvh, 14px);
+  min-width: 0;
+}
+
+.weather-block[hidden] {
+  display: none;
+}
+
+.weather-primary {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.8vw, 18px);
+  font-size: clamp(1.4rem, 3.1vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.weather-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.28em;
+  height: 1.28em;
+  flex-shrink: 0;
+}
+
+.weather-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.weather-main {
+  color: var(--text);
+}
+
+.weather-detail {
+  font-size: clamp(1.18rem, 2.55vw, 2.1rem);
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.weather-detail.is-rain-alert {
+  color: var(--accent);
+  opacity: 0.88;
+}
+
+/* Minimal Schedule Pills: One-Time Alarm + Countdown Timer (0 footprint when idle) */
+.schedule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-chips.is-empty {
+  display: none;
+}
+
+.timer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 143, 184, 0.34);
+  background: var(--surface);
+  font-size: clamp(0.95rem, 1.9vw, 1.2rem);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.alarm-chip {
+  border-color: rgba(125, 180, 255, 0.38);
+}
+
+.alarm-chip .timer-chip-countdown {
+  color: var(--accent-2);
+}
+
+.alarm-chip .timer-cancel-btn {
+  background: rgba(125, 180, 255, 0.16);
+}
+
+.timer-chip[hidden] {
+  display: none;
+}
+
+.timer-chip-label[hidden] {
+  display: none;
+}
+
+.timer-chip-label {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.timer-chip-countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.timer-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 143, 184, 0.16);
+  color: var(--text);
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.timer-cancel-btn:hover {
+  background: rgba(255, 126, 143, 0.34);
+}
+
+html[data-night-mode="true"] .timer-chip {
+  border-color: rgba(201, 127, 154, 0.25);
+}
+
+@supports (width: 1cqi) {
+  .greeting-text {
+    font-size: clamp(1.5rem, min(7.1cqi, 5.1dvh), 3.1rem);
+  }
+  .date-row {
+    font-size: clamp(1.35rem, min(6.1cqi, 4.3dvh), 2.65rem);
+  }
+  .clock-digits {
+    font-size: clamp(5.8rem, min(37.5cqi, 33dvh), 22rem);
+  }
+  .clock-seconds {
+    font-size: clamp(1.9rem, min(9.2cqi, 6.6dvh), 4.4rem);
+  }
+  .clock-period {
+    font-size: clamp(2.4rem, min(12cqi, 8.5dvh), 5.6rem);
+  }
+  .weather-primary {
+    font-size: clamp(1.4rem, min(6.1cqi, 4.3dvh), 2.65rem);
+  }
+  .weather-detail {
+    font-size: clamp(1.18rem, min(5.0cqi, 3.6dvh), 2.15rem);
+  }
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.meta-row.is-empty {
+  display: none;
+}
+
+.meta-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.meta-chip[hidden] {
+  display: none;
+}
+
+.meta-chip.is-warn {
+  border-color: rgba(255, 168, 128, 0.38);
+  color: #ffd7c2;
+}
+
+/* Subtle Voice Level Strip (GPU-composited fill, shown only when mic is active) */
+.voice-strip {
+  max-width: 460px;
+  width: 100%;
+}
+
+.voice-strip[hidden] {
+  display: none;
+}
+
+.meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mic-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 68px;
+}
+
+.meter-track {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(154, 164, 199, 0.18);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5de4b5, var(--accent));
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 60ms linear;
+  will-change: transform;
+}
+
+.meter-threshold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 24%;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+/* ==========================================================================
+   Right Column: Live2D Stage + Tap Sparks
+   ========================================================================== */
+.avatar-pane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 59px;
+  border-radius: 24px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.avatar-aura {
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.48;
+  transition: background 0.35s ease, opacity 0.35s ease;
+}
+
+.aura-idle {
+  background: radial-gradient(circle, rgba(125, 180, 255, 0.25) 0%, transparent 70%);
+}
+
+.aura-listening {
+  background: radial-gradient(circle, rgba(68, 227, 160, 0.28) 0%, transparent 70%);
+}
+
+.aura-thinking {
+  background: radial-gradient(circle, rgba(164, 134, 255, 0.32) 0%, transparent 70%);
+}
+
+.aura-speaking {
+  background: radial-gradient(circle, rgba(255, 143, 184, 0.36) 0%, transparent 70%);
+}
+
+.live2d-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-loading {
+  position: absolute;
+  z-index: 3;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 0.84rem;
+  pointer-events: none;
+}
+
+.emotion-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  z-index: 4;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  pointer-events: none;
+}
+
+/* Lightweight Tap Spark Feedback */
+.tap-spark {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  font-size: 1.35rem;
+  transform: translate(-50%, -50%);
+  animation: sparkFloat 0.72s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes sparkFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -75%) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -170%) scale(0.85);
+  }
+}
+
+/* SVG Fallback Avatar */
+.svg-fallback {
+  position: relative;
+  z-index: 2;
+  width: min(86%, 320px);
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.svg-fallback[hidden] {
+  display: none;
+}
+
+.chibi-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
+}
+
+.chibi-body-group {
+  transform-origin: 130px 270px;
+  animation: chibiBreath 3.6s ease-in-out infinite;
+}
+
+@keyframes chibiBreath {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  50% { transform: translateY(-4px) scaleY(1.012); }
+}
+
+.svg-fallback.react-happy .chibi-svg {
+  animation: chibiBounce 0.52s ease;
+}
+
+.svg-fallback.react-shy .chibi-svg {
+  animation: chibiShy 0.55s ease;
+}
+
+.svg-fallback.react-tickle .chibi-svg {
+  animation: chibiTickle 0.52s ease;
+}
+
+.svg-fallback.react-startled .chibi-svg {
+  animation: chibiStartled 0.48s ease;
+}
+
+@keyframes chibiBounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px) scale(1.02); }
+  75% { transform: translateY(-3px); }
+}
+
+@keyframes chibiShy {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-4deg) scale(0.98); }
+  70% { transform: rotate(3deg); }
+}
+
+@keyframes chibiTickle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-5deg) translateX(-3px); }
+  45% { transform: rotate(5deg) translateX(3px); }
+  70% { transform: rotate(-3deg); }
+}
+
+@keyframes chibiStartled {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-8px) scale(1.03); }
+  60% { transform: translateY(2px) scale(0.97); }
+}
+
+#chibi-mouth {
+  transform-origin: 130px 152px;
+  transition: transform 60ms linear;
+}
+
+#chibi-eyes {
+  transform-origin: 130px 124px;
+  animation: chibiBlink 4.8s infinite;
+}
+
+@keyframes chibiBlink {
+  0%, 95%, 100% { transform: scaleY(1); }
+  97.5% { transform: scaleY(0.08); }
+}
+
+/* Dreamy Deep-Sleep Floating Zzz (compositor-only, hidden when awake) */
+.sleep-zzz {
+  position: absolute;
+  top: 14%;
+  right: 20%;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  color: rgba(196, 206, 255, 0.85);
+  font-weight: 800;
+  text-shadow: 0 2px 10px rgba(10, 14, 30, 0.7);
+}
+
+.sleep-zzz[hidden] {
+  display: none;
+}
+
+.zzz-char {
+  display: inline-block;
+  line-height: 1;
+}
+
+.zzz-char.z1 {
+  font-size: 1.5rem;
+}
+
+.zzz-char.z2 {
+  font-size: 1.15rem;
+  opacity: 0.78;
+}
+
+.zzz-char.z3 {
+  font-size: 0.88rem;
+  opacity: 0.56;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sleep-zzz:not([hidden]) .zzz-char {
+    animation: zzzFloat 3.4s ease-in-out infinite;
+  }
+  .sleep-zzz:not([hidden]) .zzz-char.z2 {
+    animation-delay: 0.65s;
+  }
+  .sleep-zzz:not([hidden]) .zzz-char.z3 {
+    animation-delay: 1.3s;
+  }
+}
+
+@keyframes zzzFloat {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate3d(0, 6px, 0) scale(0.88);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate3d(8px, -10px, 0) scale(1.06);
+  }
+}
+
+/* Floating Alarm Ringing Banner (Wake / Snooze 5m; 0 footprint when hidden) */
+.alarm-ring-banner {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  max-width: min(92vw, 480px);
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 168, 200, 0.55);
+  background: rgba(20, 24, 44, 0.94);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+}
+
+.alarm-ring-banner[hidden] {
+  display: none;
+}
+
+.alarm-ring-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.alarm-ring-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Settings Bond / Intimacy Bar */
+.bond-card {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 184, 0.3);
+  background: rgba(255, 143, 184, 0.08);
+}
+
+.bond-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 0.84rem;
+}
+
+.bond-level-text {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.bond-meta-text {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bond-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(154, 164, 199, 0.22);
+  overflow: hidden;
+}
+
+.bond-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #ffb6d2);
+  transition: width 0.35s ease;
+}
+
+html[data-deep-sleep="true"] .night-scrim {
+  background: rgba(3, 4, 10, 0.6);
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Large Pop-Out Little Dinosaur Overlay (Compositor-only Pop-In & Fade-Out)
+   ========================================================================== */
+.dino-popup {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(4px, 1.5dvh, 18px);
+  z-index: 15;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 1;
+  translate: -50% 0;
+  scale: 1;
+  transform-origin: center bottom;
+  transition:
+    display 0.42s,
+    opacity 0.42s ease-out,
+    translate 0.38s cubic-bezier(0.22, 1.24, 0.36, 1),
+    scale 0.38s cubic-bezier(0.22, 1.24, 0.36, 1);
+  /* Separate declaration after transition shorthand so older Chrome does not drop transitions */
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .dino-popup {
+    opacity: 0;
+    translate: -50% 44px;
+    scale: 0.72;
+  }
+}
+
+.dino-popup:where([hidden], [data-closing]) {
+  opacity: 0;
+  translate: -50% 24px;
+  scale: 0.9;
+  transition-timing-function: ease-in;
+}
+
+.dino-popup[hidden] {
+  display: none;
+}
+
+.dino-popup-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dino-svg {
+  width: clamp(230px, 58dvh, 420px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 16px 28px rgba(6, 16, 20, 0.48));
+}
+
+html[data-low-power="true"] .dino-svg {
+  filter: none;
+}
+
+html[data-layout="phone"] .dino-popup {
+  left: 52%;
+  bottom: 2px;
+}
+
+html[data-layout="phone"] .dino-svg {
+  width: clamp(195px, 68dvh, 300px);
+}
+
+.dino-popup-badge {
+  margin-top: -12px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #dffef0;
+  border: 1px solid rgba(82, 232, 174, 0.45);
+  background: rgba(15, 29, 31, 0.88);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+.dino-popup-badge[hidden] {
+  display: none;
+}
+
+.dino-figure {
+  transform-origin: 164px 276px;
+}
+
+.dino-tail {
+  transform-origin: 114px 206px;
+}
+
+.dino-arm-l {
+  transform-origin: 120px 200px;
+}
+
+.dino-arm-r {
+  transform-origin: 214px 198px;
+}
+
+.dino-mouth {
+  transform-origin: 176px 140px;
+  transform: scaleY(0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dino-popup.is-speaking .dino-figure {
+    animation: dinoTalkBob 0.56s ease-in-out infinite;
+  }
+
+  .dino-popup.is-speaking .dino-mouth {
+    animation: dinoTalkMouth 0.24s ease-in-out infinite alternate;
+  }
+
+  .dino-popup.is-speaking .dino-tail {
+    animation: dinoTailWag 0.65s ease-in-out infinite;
+  }
+
+  .dino-popup.is-speaking .dino-arm-l {
+    animation: dinoArmWaveL 0.52s ease-in-out infinite;
+  }
+
+  .dino-popup.is-speaking .dino-arm-r {
+    animation: dinoArmWaveR 0.52s ease-in-out infinite;
+  }
+}
+
+@keyframes dinoTalkBob {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-7px) scaleY(1.022); }
+}
+
+@keyframes dinoTalkMouth {
+  0% { transform: scaleY(0.32); }
+  100% { transform: scaleY(1.04); }
+}
+
+@keyframes dinoTailWag {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes dinoArmWaveL {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(11deg); }
+}
+
+@keyframes dinoArmWaveR {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-12deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dino-popup {
+    translate: -50% 0;
+    scale: 1;
+    transition-duration: 0.14s;
+  }
+
+  @starting-style {
+    .dino-popup {
+      translate: -50% 0;
+      scale: 1;
+    }
+  }
+
+  .dino-popup:where([hidden], [data-closing]) {
+    translate: -50% 0;
+    scale: 1;
+  }
+}
+
+/* ==========================================================================
+   Night Auto-Dim Mode (bedside low-glare palette + GPU-light scrim)
+   ========================================================================== */
+.night-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: rgba(4, 5, 12, 0.45);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+html[data-night-mode="true"] .night-scrim {
+  opacity: 1;
+}
+
+html[data-night-mode="true"] .clock-digits,
+html[data-night-mode="true"] .weather-main {
+  color: #ddd0c8;
+}
+
+html[data-night-mode="true"] .date-row,
+html[data-night-mode="true"] .clock-seconds,
+html[data-night-mode="true"] .weather-detail {
+  color: #93889c;
+}
+
+html[data-night-mode="true"] .greeting-text,
+html[data-night-mode="true"] .clock-colon,
+html[data-night-mode="true"] .weather-detail.is-rain-alert {
+  color: #c97f9a;
+}
+
+/* ==========================================================================
+   Wake Overlay
+   ========================================================================== */
+.wake-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(10, 13, 24, 0.84);
+}
+
+.wake-overlay[hidden] {
+  display: none;
+}
+
+.wake-card {
+  width: min(560px, 100%);
+  padding: 26px 28px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.wake-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(255, 143, 184, 0.14);
+  margin-bottom: 12px;
+}
+
+.wake-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+}
+
+.wake-alarm-notice {
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(125, 180, 255, 0.45);
+  background: rgba(125, 180, 255, 0.14);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.wake-alarm-notice[hidden] {
+  display: none;
+}
+
+.wake-desc {
+  margin: 0 0 20px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.wake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.primary-btn,
+.secondary-btn,
+.text-btn {
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 18px;
+}
+
+.primary-btn {
+  border: none;
+  background: linear-gradient(135deg, var(--accent), #ff72a6);
+  color: #190c18;
+}
+
+.secondary-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.small-btn {
+  padding: 7px 13px;
+  font-size: 0.84rem;
+}
+
+.text-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 10px;
+}
+
+.text-btn:hover {
+  color: var(--text);
+}
+
+.danger-text {
+  color: #ff7e8f;
+}
+
+/* ==========================================================================
+   Settings Modal Dialog
+   ========================================================================== */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(6, 9, 18, 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+html[data-low-power="false"] dialog::backdrop {
+  backdrop-filter: blur(4px);
+}
+
+.settings-dialog {
+  width: min(760px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface-strong);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.settings-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.dialog-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.scroller {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .scroller {
+    scrollbar-width: auto;
+  }
+  .scroller::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroller::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+  .scroller::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+.tip-banner {
+  padding: 10px 13px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  background: rgba(125, 180, 255, 0.12);
+  border: 1px solid rgba(125, 180, 255, 0.25);
+  color: var(--text);
+}
+
+.setting-group {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.setting-group legend {
+  padding: 0 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.field[hidden] {
+  display: none;
+}
+
+.field-hint {
+  font-size: 0.76rem;
+  color: var(--accent-2);
+  min-height: 1.1em;
+}
+
+.field input[type="text"],
+.field input[type="url"],
+.field input[type="password"],
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 58px;
+}
+
+.checkbox-field {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  padding-top: 4px;
+}
+
+.checkbox-field input {
+  width: 17px;
+  height: 17px;
+}
+
+/* Fixed Memory List & Add Row */
+.memory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 28px;
+  padding: 6px 0 2px;
+}
+
+.memory-empty {
+  font-size: 0.8rem;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.memory-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.82rem;
+  max-width: 100%;
+}
+
+.memory-item-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 440px;
+}
+
+.memory-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 126, 143, 0.16);
+  color: #ff7e8f;
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.memory-remove-btn:hover {
+  background: rgba(255, 126, 143, 0.32);
+}
+
+.memory-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.memory-add-row input,
+.memory-add-row select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.context-status-field {
+  justify-content: space-between;
+}
+
+.context-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.inline-actions-split {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.cache-status-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.setting-divider {
+  border: none;
+  border-top: 1px dashed var(--border);
+  margin: 14px 0 12px;
+}
+
+.dino-settings-box {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(72, 216, 158, 0.28);
+  background: rgba(72, 216, 158, 0.06);
+}
+
+.dino-settings-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  margin-bottom: 8px;
+}
+
+html[data-theme="daylight"] .dino-settings-title {
+  color: #16845c;
+}
+
+.dino-test-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clone-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--border);
+  background: rgba(255, 143, 184, 0.05);
+}
+
+.clone-box[hidden] {
+  display: none;
+}
+
+.clone-summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  list-style: none;
+}
+
+.clone-summary::-webkit-details-marker {
+  display: none;
+}
+
+.clone-grid {
+  margin-top: 10px;
+}
+
+.clone-box input[type="file"] {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.clone-actions {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.footer-right {
+  display: flex;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Phone Landscape Mega-Clock Layout (html[data-layout="phone"])
+   Tightens center gap, moves seconds + am/pm beside weather, maximizes clock
+   ========================================================================== */
+html[data-layout="phone"] .top-bar {
+  padding: 8px 14px 6px;
+}
+
+html[data-layout="phone"] .desk-stage {
+  grid-template-columns: minmax(0, 1.62fr) minmax(210px, 0.88fr);
+  gap: 4px;
+  padding: 6px 14px 10px 22px;
+}
+
+html[data-layout="phone"] .clock-pane {
+  padding: 10px 4px 8px 2px;
+  gap: clamp(8px, 2dvh, 16px);
+}
+
+html[data-layout="phone"] .clock-block {
+  gap: clamp(8px, 2.2dvh, 18px);
+}
+
+html[data-layout="phone"] .clock-header {
+  gap: clamp(3px, 0.9dvh, 8px);
+}
+
+html[data-layout="phone"] .greeting-text {
+  font-size: clamp(1.1rem, 3.1vw, 2.2rem);
+}
+
+html[data-layout="phone"] .date-row {
+  font-size: clamp(0.95rem, 2.5vw, 1.8rem);
+}
+
+html[data-layout="phone"] .clock-hero {
+  width: 100%;
+}
+
+html[data-layout="phone"] .clock-digits {
+  font-size: clamp(5.4rem, 22vw, 22rem);
+  line-height: 0.84;
+  letter-spacing: -0.06em;
+}
+
+html[data-layout="phone"] .clock-bottom-row {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(10px, 2.4vw, 24px);
+}
+
+html[data-layout="phone"] .weather-block {
+  flex: 1 1 auto;
+  gap: clamp(3px, 0.8dvh, 8px);
+}
+
+html[data-layout="phone"] .weather-primary {
+  font-size: clamp(1rem, 2.55vw, 1.9rem);
+  gap: clamp(7px, 1.2vw, 13px);
+}
+
+html[data-layout="phone"] .weather-detail {
+  font-size: clamp(0.86rem, 2.15vw, 1.5rem);
+}
+
+html[data-layout="phone"] .clock-subrow {
+  margin-top: 0;
+  margin-left: auto;
+  padding-right: 0.08em;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: clamp(8px, 1.6vw, 16px);
+}
+
+html[data-layout="phone"] .clock-seconds {
+  font-size: clamp(1.35rem, 3.6vw, 3rem);
+}
+
+html[data-layout="phone"] .clock-period {
+  font-size: clamp(1.75rem, 4.8vw, 3.8rem);
+}
+
+html[data-layout="phone"] .avatar-pane {
+  margin-top: 12px;
+}
+
+html[data-layout="phone"] .timer-chip {
+  padding: 4px 9px 4px 11px;
+  font-size: clamp(0.82rem, 1.8vw, 1.05rem);
+}
+
+@supports (width: 1cqi) {
+  html[data-layout="phone"] .greeting-text {
+    font-size: clamp(1.1rem, min(4.8cqi, 5.5dvh), 2.3rem);
+  }
+  html[data-layout="phone"] .date-row {
+    font-size: clamp(0.95rem, min(3.9cqi, 4.5dvh), 1.85rem);
+  }
+  html[data-layout="phone"] .clock-digits {
+    font-size: clamp(5.4rem, min(38cqi, 53dvh), 22rem);
+  }
+  html[data-layout="phone"] .weather-primary {
+    font-size: clamp(1rem, min(4.1cqi, 4.9dvh), 1.9rem);
+  }
+  html[data-layout="phone"] .weather-detail {
+    font-size: clamp(0.86rem, min(3.3cqi, 4.0dvh), 1.5rem);
+  }
+  html[data-layout="phone"] .clock-seconds {
+    font-size: clamp(1.35rem, min(5.6cqi, 7.0dvh), 3.1rem);
+  }
+  html[data-layout="phone"] .clock-period {
+    font-size: clamp(1.75rem, min(7.4cqi, 9.2dvh), 3.9rem);
+  }
+}
+
+/* ==========================================================================
+   Pure Waifu-Only Mode (html[data-waifu-only="true"])
+   Hides clock, weather, status chips, mic strip, and corner badge;
+   centers Live2D character full-stage like an interactive live wallpaper.
+   ========================================================================== */
+html[data-waifu-only="true"] .desk-stage,
+html[data-waifu-only="true"][data-layout="phone"] .desk-stage {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  gap: 0;
+  padding: 0;
+}
+
+html[data-waifu-only="true"] .clock-pane {
+  display: none;
+}
+
+html[data-waifu-only="true"] .avatar-pane,
+html[data-waifu-only="true"][data-layout="phone"] .avatar-pane {
+  margin-top: 0;
+  border-radius: 0;
+  width: 100%;
+  height: 100%;
+}
+
+html[data-waifu-only="true"] .avatar-aura {
+  width: min(76dvh, 72vw);
+}
+
+html[data-waifu-only="true"] .emotion-badge {
+  display: none;
+}
+
+html[data-waifu-only="true"] .svg-fallback {
+  width: min(68dvh, 380px);
+}
+
+html[data-waifu-only="true"] .dino-popup {
+  left: 26%;
+}
+
+/* ==========================================================================
+   Responsive Adjustments (Compact Landscape Tablets & Portrait Fallback)
+   ========================================================================== */
+@media (max-width: 820px) {
+  .btn-label {
+    display: none;
+  }
+  .desk-stage {
+    padding: 4px 14px 12px;
+    gap: 8px;
+  }
+  .field-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 760px) {
+  .desk-stage,
+  html[data-layout="phone"] .desk-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(260px, 1fr);
+    padding: calc(54px + env(safe-area-inset-top, 0px)) 16px 12px;
+  }
+  html[data-waifu-only="true"] .desk-stage,
+  html[data-waifu-only="true"][data-layout="phone"] .desk-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+    padding: 0;
+  }
+  html[data-waifu-only="true"] .dino-popup {
+    left: 50%;
+  }
+  .avatar-pane,
+  html[data-layout="phone"] .avatar-pane {
+    margin-top: 0;
+  }
+  .clock-pane,
+  html[data-layout="phone"] .clock-pane {
+    gap: 10px;
+    padding: 4px 2px;
+  }
+  .clock-block,
+  html[data-layout="phone"] .clock-block {
+    gap: 10px;
+  }
+  .clock-digits,
+  html[data-layout="phone"] .clock-digits {
+    font-size: clamp(4.2rem, min(31cqi, 18vw), 6.8rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-colon,
+  .chibi-body-group,
+  #chibi-eyes,
+  .tap-spark,
+  .svg-fallback.react-happy .chibi-svg,
+  .svg-fallback.react-shy .chibi-svg,
+  .svg-fallback.react-tickle .chibi-svg,
+  .svg-fallback.react-startled .chibi-svg {
+    animation: none;
+  }
+}
